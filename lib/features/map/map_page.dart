@@ -1,4 +1,7 @@
-﻿import 'package:flutter/material.dart';
+﻿// lib/features/map/map_page.dart
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -20,8 +23,10 @@ class _MapPatient {
   final String name;
   final bool online;
   final String locationText; // e.g., "Ajman, UAE"
-  final String lastUpdated;  // e.g., "2 min ago"
-  final Offset pos;          // pseudo-map position (0..1)
+  final String lastUpdated; // e.g., "2 min ago"
+  final Offset pos; // pseudo-map position (0..1)
+  final double? lat;
+  final double? lon;
 
   _MapPatient({
     required this.id,
@@ -30,10 +35,12 @@ class _MapPatient {
     required this.locationText,
     required this.lastUpdated,
     required this.pos,
+    this.lat,
+    this.lon,
   });
 }
 
-// Static pseudo-positions for demo map
+// Static fallback pseudo-positions for demo, used if we don't have live coords.
 const Map<String, Offset> _kPatientPositions = {
   "p1": Offset(0.25, 0.35),
   "p2": Offset(0.62, 0.55),
@@ -55,11 +62,43 @@ class _MapPageState extends ConsumerState<MapPage> {
 
   @override
   Widget build(BuildContext context) {
-    // Build map patients from central patientsProvider
     final patients = ref.watch(patientsProvider);
+    final liveLocations = ref.watch(liveLocationsProvider);
+    final isDeviceConnected = ref.watch(deviceConnectedProvider);
+
+    // Compute bounding box of all live locations to map lat/lon into 0..1
+    double? minLat, maxLat, minLon, maxLon;
+    if (liveLocations.isNotEmpty) {
+      final values = liveLocations.values.toList();
+      minLat = values.map((e) => e.lat).reduce(math.min);
+      maxLat = values.map((e) => e.lat).reduce(math.max);
+      minLon = values.map((e) => e.lng).reduce(math.min);
+      maxLon = values.map((e) => e.lng).reduce(math.max);
+    }
+
+    // Build map patients from central patientsProvider + liveLocations
     final mapPatients = patients.map((p) {
-      final pos = _kPatientPositions[p.id] ?? const Offset(0.5, 0.5);
-      final isOnline = p.status == PatientStatus.active;
+      // now keyed by patientId (e.g. 'p1')
+      final liveLoc = liveLocations[p.id];
+
+      Offset pos;
+      if (liveLoc != null &&
+          minLat != null &&
+          maxLat != null &&
+          minLon != null &&
+          maxLon != null) {
+        pos = _positionFromBounds(liveLoc, minLat, maxLat, minLon, maxLon);
+      } else {
+        pos = _kPatientPositions[p.id] ?? const Offset(0.5, 0.5);
+      }
+
+      final isPrimaryGlassesPatient = p.id == 'p1';
+
+      final baseIsActive = p.status == PatientStatus.active;
+      final isOnline = isPrimaryGlassesPatient
+          ? (isDeviceConnected || liveLoc != null)
+          : (baseIsActive || liveLoc != null);
+
       return _MapPatient(
         id: p.id,
         name: p.name,
@@ -67,6 +106,8 @@ class _MapPageState extends ConsumerState<MapPage> {
         locationText: p.locationText,
         lastUpdated: p.lastSeen,
         pos: pos,
+        lat: liveLoc?.lat,
+        lon: liveLoc?.lng,
       );
     }).toList();
 
@@ -76,7 +117,8 @@ class _MapPageState extends ConsumerState<MapPage> {
         _Filter.online => p.online,
         _Filter.offline => !p.online,
       };
-      final byText = _q.isEmpty ||
+      final byText =
+          _q.isEmpty ||
           p.name.toLowerCase().contains(_q.toLowerCase()) ||
           p.locationText.toLowerCase().contains(_q.toLowerCase());
       return byFilter && byText;
@@ -91,7 +133,10 @@ class _MapPageState extends ConsumerState<MapPage> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text("Live Location")),
+      appBar: AppBar(
+        leading: BackButton(onPressed: () => context.go(Routes.dashboard)),
+        title: const Text("Live Location"),
+      ),
       body: Column(
         children: [
           // Search + filters
@@ -119,7 +164,10 @@ class _MapPageState extends ConsumerState<MapPage> {
                   segments: const [
                     ButtonSegment(value: _Filter.all, label: Text('All')),
                     ButtonSegment(value: _Filter.online, label: Text('Online')),
-                    ButtonSegment(value: _Filter.offline, label: Text('Offline')),
+                    ButtonSegment(
+                      value: _Filter.offline,
+                      label: Text('Offline'),
+                    ),
                   ],
                   selected: {_filter},
                   onSelectionChanged: (s) => setState(() => _filter = s.first),
@@ -157,23 +205,23 @@ class _MapPageState extends ConsumerState<MapPage> {
                           children: [
                             Text(
                               selected.name,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .titleMedium
+                              style: Theme.of(context).textTheme.titleMedium
                                   ?.copyWith(fontWeight: FontWeight.w600),
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              "${selected.locationText} — Updated ${selected.lastUpdated}",
+                              selected.lat != null && selected.lon != null
+                                  ? "${selected.locationText} — Updated ${selected.lastUpdated}\n"
+                                        "${selected.lat!.toStringAsFixed(5)}, ${selected.lon!.toStringAsFixed(5)}"
+                                  : "${selected.locationText} — Updated ${selected.lastUpdated}",
                               style: Theme.of(context).textTheme.bodySmall,
                             ),
                           ],
                         ),
                       ),
-                      // capture non-null inside the if block
                       FilledButton.icon(
                         onPressed: () {
-                          final s = selected!; // safe here
+                          final s = selected!;
                           context.go(Routes.patientDetail(s.id));
                         },
                         icon: const Icon(Icons.open_in_new),
@@ -241,7 +289,13 @@ class _MapPageState extends ConsumerState<MapPage> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      subtitle: Text("${p.locationText} • ${p.lastUpdated}"),
+                      subtitle: Text(
+                        p.lat != null && p.lon != null
+                            ? "${p.locationText} • ${p.lastUpdated}\n"
+                                  "${p.lat!.toStringAsFixed(5)}, ${p.lon!.toStringAsFixed(5)}"
+                            : "${p.locationText} • ${p.lastUpdated}",
+                      ),
+                      isThreeLine: p.lat != null && p.lon != null,
                       trailing: IconButton(
                         tooltip: "Center on map",
                         icon: const Icon(Icons.my_location),
@@ -260,9 +314,9 @@ class _MapPageState extends ConsumerState<MapPage> {
         heroTag: "refreshMap",
         onPressed: () {
           // Frontend-only: pretend to refresh
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text("Refreshed (dummy)")),
-          );
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(const SnackBar(content: Text("Refreshed (dummy)")));
         },
         icon: const Icon(Icons.refresh),
         label: const Text("Refresh"),
@@ -279,11 +333,29 @@ class _MapPageState extends ConsumerState<MapPage> {
     return (parts.first.substring(0, 1) + parts.last.substring(0, 1))
         .toUpperCase();
   }
+
+  Offset _positionFromBounds(
+    GeoPointLite loc,
+    double minLat,
+    double maxLat,
+    double minLon,
+    double maxLon,
+  ) {
+    final latRange = (maxLat - minLat).abs() < 1e-9 ? 1.0 : (maxLat - minLat);
+    final lonRange = (maxLon - minLon).abs() < 1e-9 ? 1.0 : (maxLon - minLon);
+
+    final normX = (loc.lng - minLon) / lonRange;
+    final normY = 1.0 - (loc.lat - minLat) / latRange; // north is up
+
+    const margin = 0.1; // keep markers away from edges
+    final dx = margin + normX * (1 - 2 * margin);
+    final dy = margin + normY * (1 - 2 * margin);
+
+    return Offset(dx.clamp(0.0, 1.0), dy.clamp(0.0, 1.0));
+  }
 }
 
 /// A simple, dependency-free map mock that renders a grid and tappable markers.
-///
-/// - `patients.pos` uses fractional coordinates (0..1, 0..1) relative to the box.
 class _MapPlaceholder extends StatelessWidget {
   final List<_MapPatient> patients;
   final String? selectedId;
@@ -341,12 +413,11 @@ class _MapPlaceholder extends StatelessWidget {
 
   String _shortName(String name) {
     final parts = name.split(' ');
-    return parts.length >= 2
-        ? "${parts.first} ${parts[1][0]}."
-        : name;
+    return parts.length >= 2 ? "${parts.first} ${parts[1][0]}." : name;
   }
 }
 
+// _Marker and _GridPainter stay the same
 class _Marker extends StatelessWidget {
   final String label;
   final bool online;
@@ -395,10 +466,10 @@ class _Marker extends StatelessWidget {
             const SizedBox(width: 6),
             Text(
               label,
-              style: Theme.of(context)
-                  .textTheme
-                  .labelLarge
-                  ?.copyWith(color: fg, fontWeight: FontWeight.w600),
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                color: fg,
+                fontWeight: FontWeight.w600,
+              ),
             ),
             const SizedBox(width: 6),
             Container(

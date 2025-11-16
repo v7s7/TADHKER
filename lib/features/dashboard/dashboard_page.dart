@@ -15,21 +15,64 @@ class DashboardPage extends ConsumerWidget {
 
     final scheme = Theme.of(context).colorScheme;
 
-    // Read live values from providers (instead of hard-coding 3 / 2)
+    // Read live values from providers
     final activePatients = ref.watch(activePatientsCountProvider);
     final unreadAlerts = ref.watch(unreadAlertsCountProvider);
+    final isDeviceConnected = ref.watch(deviceConnectedProvider);
 
     final tiles = [
-      _TileSpec("Patients",  "View & manage profiles", Icons.people, Routes.patients),
-      _TileSpec("Reminders", "Medicine schedules",     Icons.medication, Routes.reminders),
-      _TileSpec("Map",       "Track live location",    Icons.map, Routes.map),
-      _TileSpec("Alerts",    "Emergency & events",     Icons.notifications, Routes.alerts, badge: unreadAlerts),
-      _TileSpec("AI Chat",   "Assistant Q&A",          Icons.chat_bubble_outline, Routes.chat),
-      _TileSpec("Settings",  "Account & device",       Icons.settings, Routes.settings),
+      _TileSpec(
+        "Patients",
+        "View & manage profiles",
+        Icons.people,
+        Routes.patients,
+      ),
+      _TileSpec(
+        "Reminders",
+        "Medicine schedules",
+        Icons.medication,
+        Routes.reminders,
+      ),
+      _TileSpec("Map", "Track live location", Icons.map, Routes.map),
+      _TileSpec(
+        "Alerts",
+        "Emergency & events",
+        Icons.notifications,
+        Routes.alerts,
+        badge: unreadAlerts,
+      ),
+      _TileSpec(
+        "AI Chat",
+        "Assistant Q&A",
+        Icons.chat_bubble_outline,
+        Routes.chat,
+      ),
+      _TileSpec(
+        "Settings",
+        "Account & device",
+        Icons.settings,
+        Routes.settings,
+      ),
     ];
 
     return Scaffold(
-      appBar: AppBar(title: const Text("TADHKER Connect")),
+      appBar: AppBar(
+        title: const Text("TADHKER Connect"),
+        actions: [
+          IconButton(
+            tooltip: isDeviceConnected
+                ? 'Device connected'
+                : 'Tap to connect a device',
+            onPressed: () => context.go(Routes.bleDevices),
+            icon: Icon(
+              isDeviceConnected
+                  ? Icons.bluetooth_connected
+                  : Icons.bluetooth_disabled,
+              color: Colors.white,
+            ),
+          ),
+        ],
+      ),
       body: LayoutBuilder(
         builder: (context, c) {
           final w = c.maxWidth;
@@ -48,15 +91,39 @@ class DashboardPage extends ConsumerWidget {
                       children: [
                         Text(
                           "Caregiver Dashboard",
-                          style: Theme.of(context)
-                              .textTheme
-                              .titleLarge
+                          style: Theme.of(context).textTheme.titleLarge
                               ?.copyWith(fontWeight: FontWeight.w800),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           "Welcome back, $caregiverName",
                           style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Icon(
+                              isDeviceConnected
+                                  ? Icons.bluetooth_connected
+                                  : Icons.bluetooth_disabled,
+                              size: 18,
+                              color: isDeviceConnected
+                                  ? scheme.primary
+                                  : Colors.grey,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              isDeviceConnected
+                                  ? "Glasses connected"
+                                  : "Glasses disconnected",
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(
+                                    color: isDeviceConnected
+                                        ? Colors.green
+                                        : Colors.red,
+                                  ),
+                            ),
+                          ],
                         ),
                         const SizedBox(height: 12),
                         Wrap(
@@ -103,7 +170,6 @@ class DashboardPage extends ConsumerWidget {
                       subtitle: t.subtitle,
                       icon: t.icon,
                       badgeCount: t.badge,
-                      // light bubble for icon
                       iconBg: const Color(0xFFEDEBFE),
                       onTap: () => context.go(t.route),
                     );
@@ -127,7 +193,10 @@ class DashboardPage extends ConsumerWidget {
   }) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12)),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(12),
+      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -139,10 +208,10 @@ class DashboardPage extends ConsumerWidget {
           ),
           Text(
             value,
-            style: Theme.of(context)
-                .textTheme
-                .labelLarge
-                ?.copyWith(color: fg, fontWeight: FontWeight.w800),
+            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+              color: fg,
+              fontWeight: FontWeight.w800,
+            ),
           ),
         ],
       ),

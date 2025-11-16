@@ -1,4 +1,7 @@
 ﻿import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../app_router.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -22,7 +25,10 @@ class _SettingsPageState extends State<SettingsPage> {
 
   // --- Dummy devices bound to patients
   final List<_DeviceBinding> _bindings = [
-    _DeviceBinding(patientName: "Ahmed Mohammed Al Shamsi", deviceId: "GLASS-2A9C"),
+    _DeviceBinding(
+      patientName: "Ahmed Mohammed Al Shamsi",
+      deviceId: "GLASS-2A9C",
+    ),
     _DeviceBinding(patientName: "Salama Ali", deviceId: "GLASS-7F10"),
   ];
 
@@ -38,16 +44,20 @@ class _SettingsPageState extends State<SettingsPage> {
     final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: AppBar(title: const Text("Settings")),
+      appBar: AppBar(
+        leading: BackButton(onPressed: () => context.go(Routes.dashboard)),
+        title: const Text("Settings"),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           // Profile
-          Text("Profile",
-              style: Theme.of(context)
-                  .textTheme
-                  .titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w700)),
+          Text(
+            "Profile",
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+          ),
           const SizedBox(height: 8),
           Card(
             child: Padding(
@@ -77,7 +87,9 @@ class _SettingsPageState extends State<SettingsPage> {
                       onPressed: () {
                         // Frontend-only
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text("Profile saved (dummy)")),
+                          const SnackBar(
+                            content: Text("Profile saved (dummy)"),
+                          ),
                         );
                       },
                       icon: const Icon(Icons.save_outlined),
@@ -92,18 +104,19 @@ class _SettingsPageState extends State<SettingsPage> {
           const SizedBox(height: 16),
 
           // Devices
-          Text("Devices",
-              style: Theme.of(context)
-                  .textTheme
-                  .titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w700)),
+          Text(
+            "Devices",
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+          ),
           const SizedBox(height: 8),
           Card(
             child: Column(
               children: [
                 for (final b in _bindings) ...[
                   ListTile(
-leading: const Icon(Icons.smart_toy_outlined),
+                    leading: const Icon(Icons.smart_toy_outlined),
                     title: Text(b.patientName),
                     subtitle: Text("Device ID: ${b.deviceId}"),
                     trailing: PopupMenuButton<String>(
@@ -129,8 +142,10 @@ leading: const Icon(Icons.smart_toy_outlined),
                         label: const Text("Pair new device"),
                       ),
                       const SizedBox(width: 8),
-                      Text("Connect",
-                          style: Theme.of(context).textTheme.bodySmall),
+                      Text(
+                        "Connect",
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
                     ],
                   ),
                 ),
@@ -141,11 +156,12 @@ leading: const Icon(Icons.smart_toy_outlined),
           const SizedBox(height: 16),
 
           // Notifications
-          Text("Notifications",
-              style: Theme.of(context)
-                  .textTheme
-                  .titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w700)),
+          Text(
+            "Notifications",
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+          ),
           const SizedBox(height: 8),
           Card(
             child: Column(
@@ -198,11 +214,12 @@ leading: const Icon(Icons.smart_toy_outlined),
           const SizedBox(height: 16),
 
           // About / Danger zone
-          Text("About",
-              style: Theme.of(context)
-                  .textTheme
-                  .titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w700)),
+          Text(
+            "About",
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+          ),
           const SizedBox(height: 8),
           Card(
             child: ListTile(
@@ -263,14 +280,21 @@ leading: const Icon(Icons.smart_toy_outlined),
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text("Cancel")),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text("Cancel"),
+            ),
             FilledButton(
               onPressed: () {
                 setState(() {
-                  _bindings.add(_DeviceBinding(
-                    patientName: nameCtrl.text.isEmpty ? "New Patient" : nameCtrl.text,
-                    deviceId: idCtrl.text,
-                  ));
+                  _bindings.add(
+                    _DeviceBinding(
+                      patientName: nameCtrl.text.isEmpty
+                          ? "New Patient"
+                          : nameCtrl.text,
+                      deviceId: idCtrl.text,
+                    ),
+                  );
                 });
                 Navigator.pop(ctx);
               },
@@ -296,7 +320,10 @@ leading: const Icon(Icons.smart_toy_outlined),
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text("Cancel")),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text("Cancel"),
+          ),
           FilledButton(
             onPressed: () {
               setState(() => b.deviceId = ctrl.text);
@@ -316,7 +343,10 @@ leading: const Icon(Icons.smart_toy_outlined),
         title: const Text("Unpair device"),
         content: Text("Unpair ${b.deviceId} from ${b.patientName}?"),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text("Cancel")),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text("Cancel"),
+          ),
           FilledButton(
             onPressed: () {
               setState(() => _bindings.remove(b));

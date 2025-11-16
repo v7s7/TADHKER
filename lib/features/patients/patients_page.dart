@@ -26,6 +26,7 @@ class _PatientsPageState extends ConsumerState<PatientsPage> {
   @override
   Widget build(BuildContext context) {
     final patients = ref.watch(patientsProvider);
+    final deviceConnected = ref.watch(deviceConnectedProvider);
 
     final filtered = patients.where((p) {
       if (_q.isEmpty) return true;
@@ -33,7 +34,10 @@ class _PatientsPageState extends ConsumerState<PatientsPage> {
     }).toList();
 
     return Scaffold(
-      appBar: AppBar(title: const Text("Patients")),
+      appBar: AppBar(
+        leading: BackButton(onPressed: () => context.go(Routes.dashboard)),
+        title: const Text("Patients"),
+      ),
       body: Column(
         children: [
           Padding(
@@ -45,8 +49,9 @@ class _PatientsPageState extends ConsumerState<PatientsPage> {
                 hintText: "Search patients…",
                 prefixIcon: const Icon(Icons.search),
                 isDense: true,
-                border:
-                    OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
               ),
             ),
           ),
@@ -56,7 +61,15 @@ class _PatientsPageState extends ConsumerState<PatientsPage> {
               separatorBuilder: (_, __) => const Divider(height: 1),
               itemBuilder: (context, i) {
                 final p = filtered[i];
-                return _PatientTile(patient: p);
+
+                // Online logic:
+                // - p1 is "the glasses patient": online if deviceConnected OR already active
+                // - others: online if their status == active
+                final isOnline = p.id == 'p1'
+                    ? (deviceConnected || p.status == PatientStatus.active)
+                    : (p.status == PatientStatus.active);
+
+                return _PatientTile(patient: p, isOnline: isOnline);
               },
             ),
           ),
@@ -68,24 +81,18 @@ class _PatientsPageState extends ConsumerState<PatientsPage> {
 
 class _PatientTile extends StatelessWidget {
   final Patient patient;
+  final bool isOnline;
 
-  const _PatientTile({required this.patient});
+  const _PatientTile({required this.patient, required this.isOnline});
 
   @override
   Widget build(BuildContext context) {
-    final isActive = patient.status == PatientStatus.active;
-    final dotColor = isActive ? Colors.green : Colors.grey;
-    final statusText = isActive ? "Active" : "Offline";
+    final dotColor = isOnline ? Colors.green : Colors.grey;
+    final statusText = isOnline ? "Active" : "Offline";
 
     return ListTile(
-      leading: CircleAvatar(
-        child: Text(_initials(patient.name)),
-      ),
-      title: Text(
-        patient.name,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      ),
+      leading: CircleAvatar(child: Text(_initials(patient.name))),
+      title: Text(patient.name, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Row(
         children: [
           _StatusDot(color: dotColor),
@@ -126,8 +133,10 @@ class _StatusDot extends StatelessWidget {
     return Container(
       width: 8,
       height: 8,
-      decoration:
-          BoxDecoration(color: color, borderRadius: BorderRadius.circular(99)),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(99),
+      ),
     );
   }
 }

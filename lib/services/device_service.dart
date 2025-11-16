@@ -1,8 +1,9 @@
-﻿// TODO: device layer (mock/ble/wifi)
+﻿// lib/services/device_service.dart
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math';
 
-/// Abstract device layer so you can swap Mock/BLE/Wi-Fi later without touching UI.
+/// Abstract device layer so you can swap Mock/BLE/Wi-Fi/Serial later.
 abstract class DeviceService {
   /// Stream of event JSON-like maps coming from the glasses.
   Stream<Map<String, dynamic>> events();
@@ -17,46 +18,32 @@ abstract class DeviceService {
   Future<void> dispose();
 }
 
-/// Frontend-only mock that emits random events periodically.
+/// Frontend-only mock that emits events in the SAME SHAPE as your serial JSON.
 class MockDeviceService implements DeviceService {
   final _ctrl = StreamController<Map<String, dynamic>>.broadcast();
   Timer? _ticker;
   final _rnd = Random();
 
   MockDeviceService() {
-    _ticker = Timer.periodic(const Duration(seconds: 6), (_) {
+    _ticker = Timer.periodic(const Duration(seconds: 4), (_) {
       final now = DateTime.now().millisecondsSinceEpoch;
+
+      // Simulate your JSON format: {name, lat, lon}
       final pool = <Map<String, dynamic>>[
         {
-          "type": "recognized",
-          "patientId": "p1",
-          "name": "Sara",
-          "personId": "c_sara",
-          "confidence": 0.86,
-          "ts": now
+          "name": "Mahra AlAli",
+          "lat": 25.362932 + _rnd.nextDouble() * 0.00001,
+          "lon": 55.412003 + _rnd.nextDouble() * 0.00001,
+          "ts": now,
         },
         {
-          "type": "unknown_face",
-          "patientId": "p1",
-          "snapshotUrl": "http://device/last.jpg",
-          "ts": now
-        },
-        {
-          "type": "location",
-          "patientId": "p2",
-          "lat": 25.405,
-          "lng": 55.513,
-          "acc": 9.2,
-          "ts": now
-        },
-        {"type": "sos", "patientId": "p2", "ts": now},
-        {
-          "type": "battery",
-          "patientId": "p3",
-          "pct": max(10, _rnd.nextInt(90)),
-          "ts": now
+          "name": "Salama Almaazmi",
+          "lat": 25.362938 + _rnd.nextDouble() * 0.00001,
+          "lon": 55.412005 + _rnd.nextDouble() * 0.00001,
+          "ts": now,
         },
       ];
+
       _ctrl.add(pool[_rnd.nextInt(pool.length)]);
     });
   }
@@ -70,7 +57,7 @@ class MockDeviceService implements DeviceService {
     _ctrl.add({
       "type": "log",
       "message": "speak: $text",
-      "ts": DateTime.now().millisecondsSinceEpoch
+      "ts": DateTime.now().millisecondsSinceEpoch,
     });
   }
 
@@ -83,6 +70,43 @@ class MockDeviceService implements DeviceService {
   @override
   Future<void> dispose() async {
     _ticker?.cancel();
+    await _ctrl.close();
+  }
+}
+
+/// Optional: real passthrough service – you feed each serial line here.
+class PassthroughDeviceService implements DeviceService {
+  final _ctrl = StreamController<Map<String, dynamic>>.broadcast();
+
+  @override
+  Stream<Map<String, dynamic>> events() => _ctrl.stream;
+
+  /// Call this from whatever code reads the serial port.
+  void feedRawJsonLine(String line) {
+    try {
+      final decoded = jsonDecode(line);
+      if (decoded is Map<String, dynamic>) {
+        // Normalise a bit: add timestamp if missing.
+        decoded.putIfAbsent("ts", () => DateTime.now().millisecondsSinceEpoch);
+        _ctrl.add(decoded);
+      }
+    } catch (_) {
+      // ignore malformed lines
+    }
+  }
+
+  @override
+  Future<void> sendSpeak(String text) async {
+    // Hook to your device later if needed
+  }
+
+  @override
+  Future<Map<String, dynamic>> getStatus() async {
+    return {"battery": 0, "fw": "unknown"};
+  }
+
+  @override
+  Future<void> dispose() async {
     await _ctrl.close();
   }
 }

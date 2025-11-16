@@ -1,6 +1,4 @@
 ﻿import 'package:flutter/material.dart';
-
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -19,13 +17,21 @@ class PatientDetailPage extends ConsumerWidget {
 
     if (patient == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text("Patient")),
+        appBar: AppBar(
+          leading: const BackButton(),
+          title: const Text("Patient"),
+        ),
         body: const Center(child: Text("Patient not found")),
       );
     }
 
     final reminders = ref.watch(remindersForPatientProvider(id));
     final alerts = ref.watch(alertsForPatientProvider(id));
+    final liveLocations = ref.watch(liveLocationsProvider);
+    final deviceConnected = ref.watch(deviceConnectedProvider);
+
+    // Live device location keyed by patient id (p1, p2, ...)
+    GeoPointLite? deviceLocation = liveLocations[patient.id];
 
     final contacts = [
       ("Sara", "Daughter"),
@@ -33,16 +39,20 @@ class PatientDetailPage extends ConsumerWidget {
       ("Fatima", "Nurse"),
     ];
 
-    final isActive = patient.status == PatientStatus.active;
+    // p1 is the glasses patient: show Active if deviceConnected == true
+    final isActive = patient.id == 'p1'
+        ? (deviceConnected || patient.status == PatientStatus.active)
+        : patient.status == PatientStatus.active;
+
     final statusText = isActive ? "Active" : "Offline";
     final statusColor = isActive ? Colors.green : Colors.grey;
 
     return Scaffold(
-      appBar: AppBar(title: Text(patient.name)),
+      appBar: AppBar(leading: const BackButton(), title: Text(patient.name)),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          // HEADER CARD SAME AS BEFORE, but using statusText/statusColor
+          // Header card
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -62,9 +72,7 @@ class PatientDetailPage extends ConsumerWidget {
                       children: [
                         Text(
                           patient.name,
-                          style: Theme.of(context)
-                              .textTheme
-                              .titleLarge
+                          style: Theme.of(context).textTheme.titleLarge
                               ?.copyWith(fontWeight: FontWeight.w700),
                         ),
                         const SizedBox(height: 6),
@@ -104,7 +112,7 @@ class PatientDetailPage extends ConsumerWidget {
                               label: const Text("Track Location"),
                             ),
                           ],
-                        )
+                        ),
                       ],
                     ),
                   ),
@@ -126,8 +134,9 @@ class PatientDetailPage extends ConsumerWidget {
                 children: [
                   for (final c in contacts)
                     Chip(
-                      avatar:
-                          const CircleAvatar(child: Icon(Icons.person, size: 16)),
+                      avatar: const CircleAvatar(
+                        child: Icon(Icons.person, size: 16),
+                      ),
                       label: Text("${c.$1} • ${c.$2}"),
                       onDeleted: () {}, // placeholder
                     ),
@@ -172,8 +181,8 @@ class PatientDetailPage extends ConsumerWidget {
 
           const SizedBox(height: 16),
 
-          // Last known location (placeholder map)
-          const _SectionHeader(title: "Last known location"),
+          // Glasses (device) location
+          const _SectionHeader(title: "Glasses location"),
           const SizedBox(height: 8),
           Card(
             child: Padding(
@@ -182,7 +191,11 @@ class PatientDetailPage extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    "${patient.locationText} — Updated ${patient.lastSeen}",
+                    deviceLocation != null
+                        ? "${patient.locationText}\n"
+                              "Device: ${deviceLocation.lat.toStringAsFixed(5)}, "
+                              "${deviceLocation.lng.toStringAsFixed(5)}"
+                        : "${patient.locationText} — Updated ${patient.lastSeen}",
                   ),
                   const SizedBox(height: 10),
                   Container(
@@ -210,7 +223,7 @@ class PatientDetailPage extends ConsumerWidget {
                         label: const Text("Refresh"),
                       ),
                     ],
-                  )
+                  ),
                 ],
               ),
             ),
@@ -321,10 +334,9 @@ class _SectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       title,
-      style: Theme.of(context)
-          .textTheme
-          .titleMedium
-          ?.copyWith(fontWeight: FontWeight.w700),
+      style: Theme.of(
+        context,
+      ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
     );
   }
 }
@@ -338,8 +350,10 @@ class _StatusDot extends StatelessWidget {
     return Container(
       width: 8,
       height: 8,
-      decoration:
-          BoxDecoration(color: color, borderRadius: BorderRadius.circular(99)),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(99),
+      ),
     );
   }
 }

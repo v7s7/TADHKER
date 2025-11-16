@@ -6,7 +6,7 @@ class FakeRepository {
   final List<Patient> _patients = [
     Patient(
       id: 'p1',
-      name: 'Ahmed Mohammed Al Shamsi',
+      name: 'Glasses',
       status: PatientStatus.active,
       battery: 82,
       lastSeen: '2 min ago',

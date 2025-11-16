@@ -9,6 +9,7 @@ import 'features/alerts/alerts_page.dart';
 import 'features/map/map_page.dart';
 import 'features/chat/chat_page.dart';
 import 'features/settings/settings_page.dart';
+import 'features/ble/ble_devices_page.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
 
@@ -21,6 +22,7 @@ class Routes {
   static const map = '/map';
   static const chat = '/chat';
   static const settings = '/settings';
+  static const bleDevices = '/ble-devices';
 }
 
 class AppRouter {
@@ -70,14 +72,19 @@ class AppRouter {
       GoRoute(
         path: Routes.chat,
         name: 'chat',
-        pageBuilder: (context, state) =>
-            const MaterialPage(child: ChatPage()),
+        pageBuilder: (context, state) => const MaterialPage(child: ChatPage()),
       ),
       GoRoute(
         path: Routes.settings,
         name: 'settings',
         pageBuilder: (context, state) =>
             const MaterialPage(child: SettingsPage()),
+      ),
+      GoRoute(
+        path: Routes.bleDevices,
+        name: 'ble_devices',
+        pageBuilder: (context, state) =>
+            const MaterialPage(child: BleDevicesPage()),
       ),
     ],
     errorPageBuilder: (context, state) => MaterialPage(

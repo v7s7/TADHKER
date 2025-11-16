@@ -1,6 +1,8 @@
 ﻿import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../app_router.dart';
 import '../../data/providers.dart';
 import '../../models/models.dart';
 
@@ -30,15 +32,17 @@ class _AlertsPageState extends ConsumerState<AlertsPage> {
     final filtered = alerts.where((e) {
       final matchesType = _filter == null || e.type == _filter;
       final matchesUnread = !_onlyUnread || e.unread;
-      final text =
-          "${e.title} ${e.subtitle} ${e.patientName}".toLowerCase();
+      final text = "${e.title} ${e.subtitle} ${e.patientName}".toLowerCase();
       final matchesSearch =
           _q.isEmpty || text.contains(_q.toLowerCase().trim());
       return matchesType && matchesUnread && matchesSearch;
     }).toList();
 
     return Scaffold(
-      appBar: AppBar(title: const Text("Recent Alerts")),
+      appBar: AppBar(
+        leading: BackButton(onPressed: () => context.go(Routes.dashboard)),
+        title: const Text("Recent Alerts"),
+      ),
       body: Column(
         children: [
           // Search + unread toggle
@@ -106,7 +110,8 @@ class _AlertsPageState extends ConsumerState<AlertsPage> {
                   label: "Medicine",
                   icon: Icons.medication_outlined,
                   selected: _filter == AlertType.missedMedicine,
-                  onTap: () => setState(() => _filter = AlertType.missedMedicine),
+                  onTap: () =>
+                      setState(() => _filter = AlertType.missedMedicine),
                 ),
                 const SizedBox(width: 8),
                 _TypeChip(
@@ -137,13 +142,14 @@ class _AlertsPageState extends ConsumerState<AlertsPage> {
                   leading: Stack(
                     children: [
                       CircleAvatar(
-                        backgroundColor:
-                            Theme.of(context).colorScheme.primaryContainer,
+                        backgroundColor: Theme.of(
+                          context,
+                        ).colorScheme.primaryContainer,
                         child: Icon(
                           _iconFor(e.type),
-                          color: Theme.of(context)
-                              .colorScheme
-                              .onPrimaryContainer,
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.onPrimaryContainer,
                         ),
                       ),
                       if (e.unread)
@@ -156,17 +162,14 @@ class _AlertsPageState extends ConsumerState<AlertsPage> {
                             decoration: BoxDecoration(
                               color: Colors.red,
                               borderRadius: BorderRadius.circular(99),
-                              border:
-                                  Border.all(color: Colors.white, width: 1),
+                              border: Border.all(color: Colors.white, width: 1),
                             ),
                           ),
                         ),
                     ],
                   ),
                   title: Text(e.title),
-                  subtitle: Text(
-                    "${e.patientName} • ${e.subtitle}\n${e.time}",
-                  ),
+                  subtitle: Text("${e.patientName} • ${e.subtitle}\n${e.time}"),
                   isThreeLine: true,
                   trailing: PopupMenuButton<String>(
                     tooltip: "Actions",
@@ -208,8 +211,17 @@ class _AlertsPageState extends ConsumerState<AlertsPage> {
     );
   }
 
-  void _showAlertDetails(
-      BuildContext context, WidgetRef ref, AlertItem e) {
+  void _showAlertDetails(BuildContext context, WidgetRef ref, AlertItem e) {
+    // Try to find a matching patient by name (mock-free: just lookup, no seeding)
+    final patients = ref.read(patientsProvider);
+    Patient? target;
+    for (final p in patients) {
+      if (p.name == e.patientName) {
+        target = p;
+        break;
+      }
+    }
+
     showModalBottomSheet(
       context: context,
       showDragHandle: true,
@@ -225,10 +237,9 @@ class _AlertsPageState extends ConsumerState<AlertsPage> {
                 const SizedBox(width: 8),
                 Text(
                   e.title,
-                  style: Theme.of(ctx)
-                      .textTheme
-                      .titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w700),
+                  style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ],
             ),
@@ -253,6 +264,16 @@ class _AlertsPageState extends ConsumerState<AlertsPage> {
                   icon: const Icon(Icons.mark_email_read_outlined),
                   label: const Text("Mark read"),
                 ),
+                const SizedBox(width: 8),
+                if (target != null)
+                  OutlinedButton.icon(
+                    onPressed: () {
+                      Navigator.pop(ctx);
+                      context.go(Routes.patientDetail(target!.id));
+                    },
+                    icon: const Icon(Icons.person_outline),
+                    label: const Text("View patient"),
+                  ),
               ],
             ),
             const SizedBox(height: 8),
@@ -301,10 +322,7 @@ class _TypeChip extends StatelessWidget {
       label: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (icon != null) ...[
-            Icon(icon, size: 16),
-            const SizedBox(width: 6),
-          ],
+          if (icon != null) ...[Icon(icon, size: 16), const SizedBox(width: 6)],
           Text(label),
         ],
       ),

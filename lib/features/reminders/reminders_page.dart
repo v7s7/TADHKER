@@ -1,6 +1,8 @@
 ﻿import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../app_router.dart';
 import '../../data/providers.dart';
 import '../../models/models.dart';
 
@@ -27,8 +29,8 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
   @override
   Widget build(BuildContext context) {
     // Central data
-    final reminders = ref.watch(remindersProvider);     // List<Reminder>
-    final patients = ref.watch(patientsProvider);       // List<Patient>
+    final reminders = ref.watch(remindersProvider); // List<Reminder>
+    final patients = ref.watch(patientsProvider); // List<Patient>
     final patientMap = {for (final p in patients) p.id: p};
 
     final filtered = reminders.where((r) {
@@ -38,7 +40,8 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
 
       final byType = _filter == null || _filter == type;
       final q = _q.toLowerCase().trim();
-      final byText = q.isEmpty ||
+      final byText =
+          q.isEmpty ||
           r.title.toLowerCase().contains(q) ||
           patientName.toLowerCase().contains(q);
 
@@ -46,7 +49,10 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
     }).toList();
 
     return Scaffold(
-      appBar: AppBar(title: const Text("Reminders")),
+      appBar: AppBar(
+        leading: BackButton(onPressed: () => context.go(Routes.dashboard)),
+        title: const Text("Reminders"),
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _onAddReminder,
         icon: const Icon(Icons.add),
@@ -64,8 +70,9 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
                 hintText: "Search by patient or title…",
                 prefixIcon: const Icon(Icons.search),
                 isDense: true,
-                border:
-                    OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
               ),
             ),
           ),
@@ -107,13 +114,10 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
                 final r = filtered[i];
                 final patientName =
                     patientMap[r.patientId]?.name ?? "Unknown patient";
-                final type =
-                    r.isContextual ? _RemType.context : _RemType.time;
+                final type = r.isContextual ? _RemType.context : _RemType.time;
 
                 return ListTile(
-                  leading: CircleAvatar(
-                    child: Text(_initials(patientName)),
-                  ),
+                  leading: CircleAvatar(child: Text(_initials(patientName))),
                   title: Text(r.title),
                   subtitle: Text("$patientName • ${r.schedule}"),
                   trailing: Row(
@@ -132,11 +136,8 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
                       ),
                       IconButton(
                         tooltip: "Edit",
-                        onPressed: () => _onEditReminder(
-                          context,
-                          r,
-                          patientName,
-                        ),
+                        onPressed: () =>
+                            _onEditReminder(context, r, patientName),
                         icon: const Icon(Icons.edit_outlined),
                       ),
                     ],
@@ -173,11 +174,12 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text("Edit reminder",
-                style: Theme.of(sheetCtx)
-                    .textTheme
-                    .titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w700)),
+            Text(
+              "Edit reminder",
+              style: Theme.of(
+                sheetCtx,
+              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+            ),
             const SizedBox(height: 12),
             Text(r.title),
             const SizedBox(height: 4),
@@ -230,10 +232,7 @@ class _FilterChip extends StatelessWidget {
       label: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (icon != null) ...[
-            Icon(icon, size: 16),
-            const SizedBox(width: 6),
-          ],
+          if (icon != null) ...[Icon(icon, size: 16), const SizedBox(width: 6)],
           Text(label),
         ],
       ),
@@ -260,14 +259,15 @@ class _TypeBadge extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration:
-          BoxDecoration(color: color, borderRadius: BorderRadius.circular(8)),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(8),
+      ),
       child: Text(
         label,
-        style: Theme.of(context)
-            .textTheme
-            .labelMedium
-            ?.copyWith(color: textColor),
+        style: Theme.of(
+          context,
+        ).textTheme.labelMedium?.copyWith(color: textColor),
       ),
     );
   }

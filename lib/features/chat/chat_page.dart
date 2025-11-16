@@ -1,4 +1,7 @@
 ﻿import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../app_router.dart';
 
 class ChatPage extends StatefulWidget {
   const ChatPage({super.key});
@@ -19,8 +22,16 @@ class _ChatPageState extends State<ChatPage> {
   final _scroll = ScrollController();
 
   final List<_Msg> _msgs = [
-    _Msg('assistant', 'Hi! Ask anything about your patients, alerts, or reminders.', DateTime.now()),
-    _Msg('assistant', 'This chat is a frontend-only mock. No data is sent.', DateTime.now()),
+    _Msg(
+      'assistant',
+      'Hi! Ask anything about your patients, alerts, or reminders.',
+      DateTime.now(),
+    ),
+    _Msg(
+      'assistant',
+      'This chat is a frontend-only mock. No data is sent.',
+      DateTime.now(),
+    ),
   ];
 
   @override
@@ -43,7 +54,9 @@ class _ChatPageState extends State<ChatPage> {
     Future.delayed(const Duration(milliseconds: 300), () {
       if (!mounted) return;
       setState(() {
-        _msgs.add(_Msg('assistant', 'Placeholder reply: "$txt"', DateTime.now()));
+        _msgs.add(
+          _Msg('assistant', 'Placeholder reply: "$txt"', DateTime.now()),
+        );
       });
       _scrollToEnd();
     });
@@ -65,7 +78,10 @@ class _ChatPageState extends State<ChatPage> {
     final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('AI Chat')),
+      appBar: AppBar(
+        leading: BackButton(onPressed: () => context.go(Routes.dashboard)),
+        title: const Text('AI Chat'),
+      ),
       body: Column(
         children: [
           Expanded(
@@ -79,14 +95,19 @@ class _ChatPageState extends State<ChatPage> {
                 final isUser = m.role == 'user';
                 final bg = isUser ? scheme.primary : scheme.surfaceVariant;
                 final fg = isUser ? scheme.onPrimary : scheme.onSurfaceVariant;
-                final align = isUser ? CrossAxisAlignment.end : CrossAxisAlignment.start;
+                final align = isUser
+                    ? CrossAxisAlignment.end
+                    : CrossAxisAlignment.start;
 
                 return Column(
                   crossAxisAlignment: align,
                   children: [
                     Container(
                       constraints: const BoxConstraints(maxWidth: 560),
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
                       decoration: BoxDecoration(
                         color: bg,
                         borderRadius: BorderRadius.only(
@@ -103,16 +124,19 @@ class _ChatPageState extends State<ChatPage> {
                           ),
                         ],
                       ),
-                      child: Text(m.text,
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodyMedium
-                              ?.copyWith(color: fg)),
+                      child: Text(
+                        m.text,
+                        style: Theme.of(
+                          context,
+                        ).textTheme.bodyMedium?.copyWith(color: fg),
+                      ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       _fmtTime(m.ts),
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.black54),
+                      style: Theme.of(
+                        context,
+                      ).textTheme.bodySmall?.copyWith(color: Colors.black54),
                     ),
                   ],
                 );
@@ -133,9 +157,14 @@ class _ChatPageState extends State<ChatPage> {
                       maxLines: 5,
                       decoration: InputDecoration(
                         hintText: 'Type a message…',
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                         isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 12,
+                        ),
                       ),
                       onSubmitted: (_) => _send(),
                     ),
